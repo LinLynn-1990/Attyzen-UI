@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attyzen UI Prototype — Home, Polaris &amp; MeshChat</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #f3f4f6;
+      color: #111827;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .thin-scroll::-webkit-scrollbar { width: 6px; }
+    .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 9999px; }
+    .thin-scroll::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+
+    /* Hiệu ứng động cho Bot SVG */
+    @keyframes botBlink {
+      0%, 44%, 50%, 94%, 100% { transform: scaleY(1); }
+      47%, 97% { transform: scaleY(0.12); }
+    }
+    @keyframes antennaWave {
+      0% { opacity: 0.9; transform: scale(0.85); }
+      70% { opacity: 0; transform: scale(1.45); }
+      100% { opacity: 0; transform: scale(1.45); }
+    }
+    @keyframes antennaGlow {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; filter: drop-shadow(0 0 3px #fde047); }
+    }
+    @keyframes botHoverBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-2px); }
+    }
+
+    .anim-blink .bot-eyes {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: botBlink 3.6s infinite;
+    }
+    .anim-signal .bot-wave {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: antennaWave 1.8s ease-out infinite;
+    }
+    .anim-signal .bot-antenna-tip {
+      animation: antennaGlow 1.8s ease-in-out infinite;
+    }
+    .anim-bob {
+      animation: botHoverBob 2.6s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="h-screen h-[100dvh] flex flex-col overflow-hidden bg-slate-100">
+
+  <!-- TOP HEADER BAR: Attyzen + Nút "N tabs ▾" xổ xuống + Trạng thái thiết bị & Avatar -->
+  <header class="h-13 bg-white border-b border-slate-200 px-3 sm:px-5 py-2 flex items-center justify-between gap-2 shrink-0 z-30">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <!-- Logo Attyzen bấm về Trang chủ -->
+      <button id="tab-home" type="button" onclick="activateView('home')"
+        class="flex items-center gap-2 px-2 py-1 rounded-xl hover:bg-slate-100 transition shrink-0"
+        title="Về Trang chủ Attyzen">
+        <div class="w-7 h-7 rounded-lg bg-orange-600 text-white flex items-center justify-center font-bold text-xs shadow-sm">A</div>
+        <span class="font-bold text-sm text-slate-900">Attyzen</span>
+      </button>
+
+      <!-- Nút "N tabs ▾" đặt phía sau chữ Attyzen (ẩn khi 0 tab) -->
+      <div id="tabs-dropdown-wrap" class="relative hidden">
+        <button id="tabs-dropdown-btn" type="button" onclick="toggleTabsDropdown(event)"
+          class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-semibold text-slate-800 flex items-center gap-1.5 transition">
+          <span id="tabs-count-label">0 tabs</span>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500"></i>
+        </button>
+
+        <div id="tabs-dropdown-menu" class="hidden absolute left-0 mt-1.5 w-60 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-40">
+          <div class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100">Tab đang mở</div>
+          <div id="tabs-dropdown-list" class="max-h-60 overflow-y-auto py-1"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <div class="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-xs text-slate-700 font-medium">
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span>DESKTOP-MRDUC</span>
+        <span class="text-slate-400">1/3</span>
+      </div>
+      <button type="button" onclick="openBotModal()"
+        class="px-2.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
+        <i data-lucide="bot" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">Tạo Bot</span>
+      </button>
+      <button type="button" onclick="showToast('Thông báo hệ thống (15)')" class="relative w-8 h-8 rounded-full bg-amber-300 border-2 border-white shadow-sm flex items-center justify-center text-sm" title="Tài khoản">
+        🐱
+        <span class="absolute -top-1 -right-1 px-1 min-w-[16px] h-4 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">15</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- THANH TAB ĐANG MỞ: Nằm ngay dưới logo Trang chủ Attyzen (chỉ hiện khi có >= 1 tab) -->
+  <div id="open-tabs-bar" class="hidden bg-slate-50 border-b border-slate-200 px-3 sm:px-5 py-1.5 items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0 z-20"></div>
+
+  <!-- MAIN WORKSPACE CONTAINER -->
+  <main class="flex-1 min-h-0 flex overflow-hidden">
+
+    <!-- ==================== VIEW 0: TRANG CHỦ ATTYZEN ĐẦY ĐỦ 17 APPS ==================== -->
+    <section id="view-home" class="flex-1 min-h-0 overflow-y-auto thin-scroll bg-slate-100 flex flex-col items-center justify-center p-4 sm:p-8">
+      <div class="w-full max-w-3xl bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6 sm:p-8">
+        <div id="home-app-grid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 gap-x-3 gap-y-5 text-center">
+          <!-- Render đầy đủ 17 ứng dụng bằng JS -->
+        </div>
+      </div>
+      <footer class="mt-5 text-xs text-slate-500 flex items-center gap-2">
+        <button type="button" onclick="showToast('Giới thiệu MeshChat')" class="hover:underline">Giới thiệu MeshChat</button>
+        <span>·</span>
+        <button type="button" onclick="showToast('Quyền riêng tư')" class="hover:underline">Quyền riêng tư</button>
+        <span>·</span>
+        <button type="button" onclick="showToast('Điều khoản')" class="hover:underline">Điều khoản</button>
+      </footer>
+    </section>
+
+    <!-- ==================== VIEW 1: POLARIS (FIX H1 & H2 + RESPONSIVE MOB) ==================== -->
+    <section id="view-polaris" class="hidden relative flex-1 min-h-0 w-full bg-white">
+      <!-- Backdrop mobile cho sidebar Polaris -->
+      <div id="polaris-backdrop" onclick="togglePolarisDrawer(false)" class="hidden fixed inset-0 bg-slate-900/40 z-30 md:hidden"></div>
+      <!-- Sidebar Polaris (drawer trên mobile, cố định trên desktop) -->
+      <aside id="polaris-sidebar" class="fixed inset-y-0 left-0 z-40 w-72 md:static md:z-auto border-r border-slate-200 bg-slate-50 md:bg-slate-50/70 hidden md:flex flex-col min-h-0 shrink-0 shadow-xl md:shadow-none">
+        <div class="p-3.5 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2.5">
+            <div class="w-7 h-7 rounded-xl bg-gradient-to-br from-indigo-900 to-purple-600 text-white flex items-center justify-center text-xs shadow-sm">✦</div>
+            <span class="font-bold text-sm text-slate-900">Polaris</span>
+          </div>
+          <button type="button" onclick="startNewPolarisChat()" class="p-1.5 rounded-lg hover:bg-purple-100 text-purple-700 transition" title="Cuộc hỏi mới">
+            <i data-lucide="square-pen" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Phần điều hướng & tiêu đề Các cuộc hỏi CỐ ĐỊNH Ở TRÊN (H4) -->
+        <div class="p-2.5 pb-1 shrink-0 space-y-3 border-b border-slate-200/70">
+          <nav class="space-y-1 text-xs font-medium">
+            <button type="button" onclick="showToast('Mở Bản tin dự báo')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-200/60 transition text-left">
+              <i data-lucide="newspaper" class="w-4 h-4 text-slate-500"></i> Bản tin dự báo
+            </button>
+            <button type="button" onclick="showToast('Mở Thư viện')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-200/60 transition text-left">
+              <i data-lucide="library" class="w-4 h-4 text-slate-500"></i> Thư viện
+            </button>
+            <button type="button" onclick="showToast('Mở Sổ dự báo')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-200/60 transition text-left">
+              <i data-lucide="book-open-check" class="w-4 h-4 text-slate-500"></i> Sổ dự báo
+            </button>
+            <button type="button" onclick="openTrashModal()" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-200/60 transition text-left">
+              <span class="flex items-center gap-2.5"><i data-lucide="trash-2" class="w-4 h-4 text-slate-500"></i> Thùng rác</span>
+              <span class="trash-count-badge hidden px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-semibold">0</span>
+            </button>
+          </nav>
+
+          <div class="flex items-center justify-between gap-2 px-1 pt-2 border-t border-slate-200/80">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Các cuộc hỏi</span>
+            <button id="polaris-toggle-btn" type="button" onclick="togglePolarisSnippets()"
+              class="px-2 py-0.5 rounded-full border border-slate-200 bg-white hover:bg-slate-100 text-[10px] font-semibold text-slate-700 flex items-center gap-1 transition">
+              <i id="polaris-toggle-icon" data-lucide="eye" class="w-3 h-3"></i>
+              <span id="polaris-toggle-label">Xem tất cả</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- CHỈ DANH SÁCH CUỘC HỎI CUỘN DỌC (H4) -->
+        <div id="polaris-thread-list" class="flex-1 min-h-0 overflow-y-auto thin-scroll p-2.5 space-y-1 text-xs">
+          <!-- Render bằng JS -->
+        </div>
+
+        <div class="p-3 border-t border-slate-200 text-xs text-slate-600 space-y-1.5 shrink-0 bg-slate-50">
+          <button type="button" onclick="showToast('Cài đặt Polaris')" class="flex items-center gap-2 text-purple-700 font-medium hover:underline">
+            <i data-lucide="settings" class="w-4 h-4"></i> Cài đặt
+          </button>
+          <p class="text-[11px] text-slate-400 leading-relaxed">Dữ liệu riêng tư lưu theo tài khoản Cloudflare/Google của từng người dùng.</p>
+        </div>
+      </aside>
+
+      <!-- Main Chat Column Polaris -->
+      <div class="flex-1 min-h-0 flex flex-col bg-white">
+        <div class="px-4 py-2.5 bg-purple-50/70 border-b border-purple-100 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <button type="button" onclick="togglePolarisDrawer(true)" class="md:hidden p-1.5 rounded-lg hover:bg-purple-100 text-purple-700" title="Mở danh sách cuộc hỏi">
+              <i data-lucide="menu" class="w-4 h-4"></i>
+            </button>
+            <div class="w-6 h-6 rounded-lg bg-gradient-to-br from-indigo-900 to-purple-600 text-white flex items-center justify-center text-xs shrink-0">✦</div>
+            <span class="font-semibold text-sm text-slate-900">Polaris</span>
+          </div>
+          <button type="button" onclick="showToast('Đã sao chép liên kết')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 flex items-center gap-1">
+            <i data-lucide="share-2" class="w-3.5 h-3.5"></i> Chia sẻ
+          </button>
+        </div>
+
+        <!-- Sub-header: Nút Đặt tên chủ đề (H1) -->
+        <div class="px-4 py-2 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <h2 id="polaris-active-title" class="font-semibold text-sm text-slate-800 truncate">Cuộc hỏi mới</h2>
+            <button type="button" onclick="openRenameModal('polaris')"
+              class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-medium text-slate-600 flex items-center gap-1 shrink-0 transition">
+              <i data-lucide="pencil" class="w-3 h-3"></i> Đặt tên chủ đề
+            </button>
+          </div>
+        </div>
+
+        <!-- Vùng nội dung chat (chỉ vùng này cuộn) -->
+        <div id="polaris-messages" class="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 sm:px-6 py-4">
+          <div id="polaris-messages-inner" class="max-w-3xl mx-auto space-y-4">
+            <!-- Trạng thái trống ban đầu -->
+          </div>
+        </div>
+
+        <!-- Khung nhập chat ghim đáy 100% -->
+        <div class="shrink-0 border-t border-slate-200 bg-white px-4 sm:px-6 py-3">
+          <div class="max-w-3xl mx-auto">
+            <div class="flex items-center justify-between mb-1.5 text-xs">
+              <div class="flex items-center gap-2">
+                <button type="button" id="enter-mode-btn" onclick="toggleEnterMode()" class="px-2.5 py-0.5 rounded-full border border-purple-300 text-purple-700 bg-purple-50 font-medium hover:bg-purple-100 transition">
+                  Enter xuống dòng
+                </button>
+                <span class="text-slate-400 hidden sm:inline">Ctrl+Enter để gửi</span>
+              </div>
+            </div>
+            <form onsubmit="sendPolarisMessage(event)" class="flex items-end gap-2 bg-slate-50 border border-slate-300 focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-100 rounded-2xl p-2 transition">
+              <textarea id="polaris-input" rows="2" placeholder="Nhập câu hỏi để bắt đầu cuộc trò chuyện mới..."
+                onkeydown="handlePolarisKey(event)"
+                class="flex-1 bg-transparent text-base sm:text-sm text-slate-900 placeholder-slate-400 resize-none outline-none px-2 py-1 max-h-32"></textarea>
+              <button type="submit"
+                class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 transition shadow-sm">
+                <i data-lucide="send" class="w-3.5 h-3.5"></i> Gửi
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: MESHCHAT (H1, H3, H6) ==================== -->
+    <section id="view-meshchat" class="hidden flex-1 min-h-0 w-full bg-white">
+      <aside id="mesh-sidebar" class="w-full md:w-[340px] lg:w-[370px] border-r border-slate-200 flex flex-col min-h-0 bg-white shrink-0">
+        <!-- Header Sidebar gọn sạch -->
+        <div class="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <button type="button" onclick="activateView('home')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-700" title="Quay lại Trang chủ">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <div class="w-8 h-8 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0">
+              <i data-lucide="messages-square" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="font-bold text-sm text-slate-900 leading-tight truncate">MeshChat</div>
+              <div class="text-[11px] text-slate-500 truncate">Tài khoản cá nhân</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VÙNG CỐ ĐỊNH Ở TRÊN (H4): Chat/Chủ đề + Agent + Tiêu đề/Filter Chủ đề -->
+        <div class="px-3 pt-2.5 pb-2 space-y-3 border-b border-slate-100 shrink-0 bg-white">
+          <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+            <button type="button" onclick="showToast('Tab Chat')" class="py-1.5 rounded-lg text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5">
+              <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Chat
+            </button>
+            <button type="button" class="py-1.5 rounded-lg bg-white text-slate-900 shadow-sm flex items-center justify-center gap-1.5">
+              <i data-lucide="hash" class="w-3.5 h-3.5"></i> Chủ đề
+            </button>
+          </div>
+
+          <!-- PHẦN AGENT -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold text-slate-700">Agent</span>
+                <span id="bot-count-badge" class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+              </div>
+              <button id="toggle-bots-btn" type="button" onclick="toggleShowAllBots()"
+                class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 flex items-center gap-1 transition">
+                <i data-lucide="layout-grid" class="w-3 h-3"></i>
+                <span id="toggle-bots-label">Xem tất cả</span>
+              </button>
+            </div>
+
+            <div class="relative">
+              <button id="bot-scroll-left" type="button" onclick="scrollBots(-180)"
+                class="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-6 h-10 bg-white/95 border border-slate-200 rounded-r-lg shadow-sm flex items-center justify-center text-slate-600 hover:text-slate-900 transition">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </button>
+
+              <div id="bot-list-container" class="flex items-start gap-2.5 overflow-x-auto no-scrollbar scroll-smooth px-5 py-1 max-h-48 overflow-y-auto"></div>
+
+              <button id="bot-scroll-right" type="button" onclick="scrollBots(180)"
+                class="absolute right-0 top-1/2 -translate-y-1/2 z-10 w-6 h-10 bg-white/95 border border-slate-200 rounded-l-lg shadow-sm flex items-center justify-center text-slate-600 hover:text-slate-900 transition">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- TIÊU ĐỀ & BỘ LỌC CHỦ ĐỀ CỐ ĐỊNH -->
+          <div class="border-t border-slate-100 pt-2.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-700">Chủ đề</span>
+              <button id="toggle-snippets-btn" type="button" onclick="toggleSnippets()"
+                class="px-2.5 py-1 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 flex items-center gap-1 transition">
+                <i id="toggle-snippets-icon" data-lucide="eye" class="w-3 h-3"></i>
+                <span id="toggle-snippets-label">Xem tất cả</span>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1.5 text-xs">
+              <button type="button" onclick="filterTopics('all', this)" class="topic-filter px-2.5 py-1 rounded-full bg-slate-900 text-white font-medium">Tất cả</button>
+              <button type="button" onclick="filterTopics('chat', this)" class="topic-filter px-2.5 py-1 rounded-full border border-slate-200 text-slate-600 hover:bg-slate-50">Trong chat</button>
+              <button type="button" onclick="filterTopics('agent', this)" class="topic-filter px-2.5 py-1 rounded-full border border-slate-200 text-slate-600 hover:bg-slate-50">Agent</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- CHỈ DANH SÁCH CHỦ ĐỀ CUỘN DỌC (H4) -->
+        <div id="topic-list" class="flex-1 min-h-0 overflow-y-auto thin-scroll px-3 py-2 space-y-1"></div>
+
+        <div class="px-3.5 py-2.5 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600 shrink-0 bg-white">
+          <button type="button" onclick="showToast('Cài đặt')" class="flex items-center gap-1.5 hover:text-slate-900"><i data-lucide="settings" class="w-4 h-4"></i> Cài đặt</button>
+          <button type="button" onclick="openTrashModal()" class="flex items-center gap-1.5 hover:text-red-600">
+            <i data-lucide="trash-2" class="w-4 h-4"></i> Thùng rác
+            <span class="trash-count-badge hidden px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-semibold">0</span>
+          </button>
+          <button type="button" onclick="showToast('Góp ý')" class="flex items-center gap-1.5 hover:text-slate-900"><i data-lucide="message-square" class="w-4 h-4"></i> Góp ý</button>
+        </div>
+      </aside>
+
+      <!-- Khung phải MeshChat: Có nút Đặt tên chủ đề + nút quay lại trên mobile -->
+      <div id="mesh-chat-pane" class="hidden md:flex flex-1 min-h-0 flex-col bg-slate-50/40">
+        <div class="px-4 py-2.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <button type="button" onclick="showMeshSidebarMobile()" class="md:hidden p-1.5 -ml-1 rounded-lg hover:bg-slate-100 text-slate-700" title="Quay lại danh sách">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <span class="font-bold text-slate-800 text-sm truncate" id="mesh-channel-title"># General</span>
+            <button id="mesh-rename-btn" type="button" onclick="openRenameModal('meshchat')"
+              class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-[11px] font-medium text-slate-600 flex items-center gap-1 shrink-0 transition">
+              <i data-lucide="pencil" class="w-3 h-3"></i> Đặt tên chủ đề
+            </button>
+          </div>
+          <div class="flex items-center gap-2 text-xs text-slate-600 shrink-0">
+            <button type="button" onclick="showToast('Tìm kiếm')" class="p-1.5 rounded-lg hover:bg-slate-100"><i data-lucide="search" class="w-4 h-4"></i></button>
+            <button type="button" onclick="showToast('Thành viên')" class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 flex items-center gap-1.5">
+              <i data-lucide="users" class="w-3.5 h-3.5"></i> Thành viên
+            </button>
+          </div>
+        </div>
+
+        <div id="mesh-messages" class="flex-1 min-h-0 overflow-y-auto thin-scroll p-5 space-y-3">
+          <!-- Trống ban đầu; chat sẽ tạo chủ đề mới -->
+        </div>
+
+        <div class="shrink-0 border-t border-slate-200 bg-white px-4 py-3">
+          <form onsubmit="sendMeshMessage(event)" class="flex items-center gap-2 bg-slate-50 border border-slate-300 focus-within:border-emerald-500 rounded-2xl px-3 py-2">
+            <input id="mesh-input" type="text" placeholder="Nhắn tin với bot đang chọn để tạo chủ đề mới..."
+              class="flex-1 bg-transparent text-base sm:text-sm outline-none text-slate-900 placeholder-slate-400" />
+            <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i> Gửi
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: MARKETPLACE (RELAYOUT 3 CỘT TIẾT KIỆM KHÔNG GIAN) ==================== -->
+    <section id="view-marketplace" class="hidden flex-1 min-h-0 flex-col w-full bg-slate-50/70">
+      <!-- Header cố định: Tìm kiếm + Lọc danh mục + Tự cập nhật -->
+      <div class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 shrink-0">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-700 text-white flex items-center justify-center text-base shadow-sm">🛍️</div>
+            <div>
+              <h2 class="font-bold text-sm text-slate-900 leading-tight">Marketplace</h2>
+              <p class="text-[11px] text-slate-500">Bố cục lưới 3 cột gọn gàng — hạn chế cuộn dài</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 flex-wrap">
+            <div class="relative">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+              <input id="mp-search" type="text" oninput="renderMarketplace()" placeholder="Tìm bot, ứng dụng..."
+                class="pl-8 pr-3 py-1.5 text-xs bg-slate-100 focus:bg-white border border-slate-200 focus:border-slate-400 rounded-xl outline-none w-44 sm:w-56 transition" />
+            </div>
+            <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+              <input id="mp-autoupdate" type="checkbox" checked onchange="showToast(this.checked ? 'Đã bật tự cập nhật' : 'Đã tắt tự cập nhật')" class="rounded text-orange-600 focus:ring-orange-500" />
+              <span>Tự cập nhật</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Category Filter Chips -->
+        <div class="max-w-6xl mx-auto flex items-center gap-1.5 mt-2.5 overflow-x-auto no-scrollbar text-xs">
+          <button type="button" onclick="setMpCategory('all', this)" class="mp-cat-btn px-3 py-1 rounded-full bg-slate-900 text-white font-semibold shrink-0">Tất cả</button>
+          <button type="button" onclick="setMpCategory('bots', this)" class="mp-cat-btn px-3 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 font-medium shrink-0">Bot mẫu</button>
+          <button type="button" onclick="setMpCategory('chat', this)" class="mp-cat-btn px-3 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 font-medium shrink-0">Trong Chat</button>
+          <button type="button" onclick="setMpCategory('apps', this)" class="mp-cat-btn px-3 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 font-medium shrink-0">Ứng dụng &amp; Trò chơi</button>
+          <button type="button" onclick="setMpCategory('productivity', this)" class="mp-cat-btn px-3 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 font-medium shrink-0">Năng suất &amp; Tiện ích</button>
+        </div>
+      </div>
+
+      <!-- Nội dung lưới 3 cột -->
+      <div class="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 sm:px-6 py-5">
+        <div id="mp-content" class="max-w-6xl mx-auto space-y-6"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL TẠO BOT MỚI (H2: STYLE + ICON ĐỘNG) ==================== -->
+  <div id="bot-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white w-full max-w-4xl max-h-[92dvh] rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-slate-200">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between shrink-0 bg-white">
+        <div>
+          <h3 class="font-bold text-base text-slate-900">Bot mới</h3>
+          <p class="text-xs text-slate-500">Tùy chỉnh kiểu dáng (style) &amp; hiệu ứng icon động cho bot.</p>
+        </div>
+        <button type="button" onclick="closeBotModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 min-h-0 overflow-y-auto thin-scroll p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Cột trái: Mẫu nhanh -->
+        <div class="lg:col-span-5 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-500">1. Chọn mẫu nhanh</div>
+          <div id="template-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2"></div>
+        </div>
+
+        <!-- Cột phải: Tùy chỉnh Style Bot, Icon động, Prompt & Plugin -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-500">2. Style Bot &amp; Icon động</div>
+
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3">
+            <div class="flex items-center gap-3.5">
+              <!-- Live Preview Avatar động -->
+              <div id="bot-preview-avatar" class="w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 shadow-sm border border-slate-200"></div>
+              <div class="flex-1 min-w-0 space-y-2">
+                <input id="bot-name-input" type="text" placeholder="Nhập tên bot..."
+                  class="w-full px-3 py-1.5 text-sm bg-white border border-slate-300 rounded-lg outline-none focus:border-slate-900" />
+                <div class="flex items-center gap-2 flex-wrap">
+                  <button type="button" onclick="randomizeBotStyle()" class="px-2 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 flex items-center gap-1">
+                    🎲 Ngẫu nhiên
+                  </button>
+                  <select id="bot-anim-select" onchange="changeBotAnim(this.value)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-[11px] font-semibold text-slate-700 outline-none">
+                    <option value="both">✨ Chớp mắt + Phát sóng</option>
+                    <option value="blink">👀 Chỉ chớp mắt</option>
+                    <option value="signal">📡 Chỉ phát sóng ăng-ten</option>
+                    <option value="none">⏸️ Đứng yên</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3 HÀNG RIÊNG BIỆT RÕ RÀNG: Hàng 1 chỉ mặt, Hàng 2 chỉ mắt, Hàng 3 chỉ ăng-ten -->
+            <div class="space-y-2.5">
+              <div class="flex items-center gap-3">
+                <span class="w-24 text-[11px] font-semibold text-slate-600 shrink-0">Dáng mặt</span>
+                <div id="face-picker-row" class="flex-1 grid grid-cols-4 gap-2"></div>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="w-24 text-[11px] font-semibold text-slate-600 shrink-0">Dáng mắt</span>
+                <div id="eyes-picker-row" class="flex-1 grid grid-cols-4 gap-2"></div>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="w-24 text-[11px] font-semibold text-slate-600 shrink-0">Dáng ăng-ten</span>
+                <div id="antenna-picker-row" class="flex-1 grid grid-cols-4 gap-2"></div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div>
+                <div class="text-[11px] font-semibold text-slate-500 mb-1.5">Màu bot</div>
+                <div id="color-picker-row" class="flex items-center gap-1.5 flex-wrap"></div>
+              </div>
+              <div>
+                <div class="text-[11px] font-semibold text-slate-500 mb-1.5">Màu nền avatar</div>
+                <div id="bg-picker-row" class="flex items-center gap-1.5 flex-wrap"></div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Hướng dẫn cho Bot (Prompt)</label>
+            <textarea id="bot-prompt-input" rows="2" placeholder="Bot làm gì, nói chuyện thế nào, trả lời ra sao..."
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl outline-none focus:border-slate-900 resize-none"></textarea>
+          </div>
+
+          <div>
+            <span class="block text-xs font-semibold text-slate-700 mb-1.5">Plugin</span>
+            <div id="plugin-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2.5 shrink-0">
+        <button type="button" onclick="closeBotModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-200 transition">Hủy</button>
+        <button type="button" onclick="createNewBot()" class="px-5 py-2 rounded-xl text-xs font-semibold bg-orange-600 hover:bg-orange-700 text-white shadow-sm transition">Tạo bot</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL ĐẶT TÊN CHỦ ĐỀ (H1) ==================== -->
+  <div id="rename-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl border border-slate-200 p-4 space-y-3">
+      <h4 class="font-bold text-sm text-slate-900">Đặt tên chủ đề</h4>
+      <input id="rename-input" type="text" placeholder="VD: Luận giải Tử Vi tháng 12..."
+        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl outline-none focus:border-slate-900" />
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeRenameModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
+        <button type="button" onclick="saveRename()" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800">Lưu tên</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DANH SÁCH TẤT CẢ BOT (XEM TẤT CẢ) ==================== -->
+  <div id="all-bots-modal" class="hidden fixed inset-0 z-50 bg-slate-900/45 flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white w-full max-w-2xl max-h-[85dvh] rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <h4 class="font-bold text-sm text-slate-900">Tất cả Bot của bạn</h4>
+          <p class="text-[11px] text-slate-500">Bấm vào một con bot để mở hộp hội thoại với bot đó.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeAllBotsModal(); openBotModal();" class="px-3 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold flex items-center gap-1">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tạo Bot
+          </button>
+          <button type="button" onclick="closeAllBotsModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div class="px-5 pt-3 pb-2 shrink-0">
+        <input id="all-bots-search" type="text" oninput="renderAllBotsGrid()" placeholder="Tìm tên bot..."
+          class="w-full px-3 py-2 text-base sm:text-xs bg-slate-100 focus:bg-white border border-slate-200 rounded-xl outline-none" />
+      </div>
+      <div id="all-bots-grid" class="flex-1 min-h-0 overflow-y-auto thin-scroll p-5 pt-2 grid grid-cols-3 sm:grid-cols-4 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL XÁC NHẬN XÓA CUỘC HỘI THOẠI (H2) ==================== -->
+  <div id="delete-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/45 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+          <i data-lucide="trash-2" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h4 class="font-bold text-sm text-slate-900">Xóa cuộc hội thoại?</h4>
+          <p id="delete-target-name" class="text-xs text-slate-500 truncate max-w-[230px]"></p>
+        </div>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Cuộc hội thoại sẽ tự động chuyển vào <strong>Thùng rác</strong> và được tự động xóa vĩnh viễn sau <strong>30 ngày</strong>, hoặc bạn có thể chọn xóa luôn ngay bây giờ.
+      </p>
+      <div class="flex flex-col sm:flex-row justify-end gap-2 pt-1">
+        <button type="button" onclick="closeDeleteConfirm()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Không</button>
+        <button type="button" onclick="confirmDeleteForever()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-red-200 text-red-600 hover:bg-red-50">Xóa luôn</button>
+        <button type="button" onclick="confirmMoveToTrash()" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-700 text-white">Chuyển vào thùng rác</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL THÙNG RÁC (30 NGÀY TỰ XÓA) (H3) ==================== -->
+  <div id="trash-modal" class="hidden fixed inset-0 z-50 bg-slate-900/45 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg max-h-[82dvh] rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between shrink-0">
+        <div>
+          <h4 class="font-bold text-sm text-slate-900 flex items-center gap-2">
+            <i data-lucide="trash-2" class="w-4 h-4 text-red-600"></i> Thùng rác
+          </h4>
+          <p class="text-[11px] text-slate-500">Các cuộc hội thoại đã xóa sẽ tự động xóa vĩnh viễn sau 30 ngày.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="emptyTrashAll()" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-red-600 hover:bg-red-50 border border-red-200">Xóa tất cả</button>
+          <button type="button" onclick="closeTrashModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div id="trash-list" class="flex-1 min-h-0 overflow-y-auto thin-scroll p-4 space-y-2"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-200 bg-slate-900 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg">
+    Thông báo
+  </div>
+
+  <script>
+    // ==================== STATE SẠCH (KHÔNG CHỨA DỮ LIỆU CÁ NHÂN) ====================
+    let activeView = 'home';
+    const openTabs = []; // Lưu các app đang mở: 'polaris', 'meshchat'
+
+    let enterToSend = false;
+    let polarisShowAll = false;
+    let polarisThreads = []; // Trống mặc định, chỉ thêm khi người dùng chat
+    let activePolarisId = null;
+
+    let showAllBots = false;
+    let showSnippets = false;
+    let currentTopicFilter = 'all';
+    let meshTopics = []; // Trống mặc định, chỉ thêm khi người dùng chat
+    let activeMeshTopicId = null;
+    let selectedBotId = null;
+
+    let selectedFace = 0;
+    let selectedEyes = 0;
+    let selectedAntenna = 0;
+    let selectedBotColor = '#ec4899';
+    let selectedBgColor = '#f1f5f9';
+    let selectedBotAnim = 'both';
+    let renameTarget = 'polaris';
+
+    // Trống mặc định — chỉ hiện khi người dùng tạo bot hoặc thêm từ Marketplace
+    const bots = [];
+
+    const botTemplates = [
+      { name: 'Thợ làm bot', desc: 'Hỏi lại cho rõ rồi tạo bot cho bạn.', face: 0, eyes: 3, antenna: 0, color: '#eab308', bg: '#fefce8', prompt: 'Hỏi người dùng mục tiêu trước khi tạo bot.', plugins: ['Hỏi lại', 'Làm bot'] },
+      { name: 'Thầy Huyền', desc: 'Tử vi, bát tự, kinh dịch từ engine Polaris.', face: 2, eyes: 0, antenna: 1, color: '#7c3aed', bg: '#f5f3ff', prompt: 'Luận giải tử vi, bát tự, kinh dịch rõ ràng.', plugins: ['Huyền học', 'Hỏi lại'] },
+      { name: 'Nhà nghiên cứu', desc: 'Tìm và đọc nguồn, viết tóm tắt có dẫn nguồn.', face: 1, eyes: 0, antenna: 0, color: '#0d9488', bg: '#ecfeff', prompt: 'Tìm kiếm thông tin đa nguồn, tổng hợp ngắn gọn.', plugins: ['Web', 'Sổ tay'] },
+      { name: 'Trợ lý máy tính', desc: 'Tìm, đọc, sắp xếp tệp qua Attyzen Desk.', face: 3, eyes: 1, antenna: 2, color: '#1e293b', bg: '#f1f5f9', prompt: 'Hỗ trợ thao tác tệp và lệnh an toàn trên máy.', plugins: ['Máy tính'] }
+    ];
+
+    const colors = ['#334155', '#111827', '#16a34a', '#dc2626', '#ea580c', '#7c3aed', '#2563eb', '#ec4899', '#0d9488', '#eab308'];
+    const bgColors = ['#f1f5f9', '#ffffff', '#fdf2f8', '#f5f3ff', '#eff6ff', '#ecfeff', '#f0fdf4', '#fefce8', '#fff7ed', '#1e293b'];
+    const plugins = [
+      { id: 'Web', desc: 'Tìm và đọc trang web', checked: false },
+      { id: 'Sổ tay', desc: 'Nhớ giữa các cuộc chat', checked: false },
+      { id: 'Hỏi lại', desc: 'Hỏi lại khi chưa rõ', checked: true },
+      { id: 'Vẽ ảnh', desc: 'Tạo ảnh gửi vào chat', checked: false },
+      { id: 'Làm bot', desc: 'Tạo bot mới cho bạn', checked: false },
+      { id: 'Huyền học', desc: 'Engine Polaris', checked: false },
+      { id: 'MeshChat', desc: 'Hướng dẫn MeshChat', checked: false },
+      { id: 'Máy tính', desc: 'Attyzen Desk', checked: false }
+    ];
+
+    // ==================== RENDER ICON BOT ĐỘNG (SVG TÁCH MÀU NỀN & MÀU BOT) ====================
+    function renderBotSvg(cfg, sizePx = 44) {
+      const face = cfg.face ?? 0;
+      const eyes = cfg.eyes ?? 0;
+      const antenna = cfg.antenna ?? 0;
+      const botColor = cfg.color || '#ec4899';
+      const bgColor = cfg.bg || '#f1f5f9';
+      const animMode = cfg.anim || 'both';
+      const animClass = animMode === 'both' ? 'anim-blink anim-signal' : animMode === 'blink' ? 'anim-blink' : animMode === 'signal' ? 'anim-signal' : '';
+      const borderStyle = bgColor === '#ffffff' || bgColor === '#f1f5f9' ? 'border:1px solid #e2e8f0;' : '';
+
+      // 4 kiểu ăng-ten: 0=chảo giữa, 1=2 râu chữ V, 2=1 ăng-ten cao, 3=không râu
+      let antennaHtml = '';
+      if (antenna === 0) {
+        antennaHtml = `<line x1="24" y1="14" x2="24" y2="7" stroke="${botColor}" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M19 6 Q24 9 29 6" fill="none" stroke="${botColor}" stroke-width="2.2" stroke-linecap="round"/>
+          <circle class="bot-antenna-tip" cx="24" cy="5.5" r="2.2" fill="#f59e0b"/>
+          <circle class="bot-wave" cx="24" cy="5.5" r="5" fill="none" stroke="#f59e0b" stroke-width="1.4"/>`;
+      } else if (antenna === 1) {
+        antennaHtml = `<line x1="17" y1="14" x2="13" y2="6" stroke="${botColor}" stroke-width="2.2" stroke-linecap="round"/>
+          <line x1="31" y1="14" x2="35" y2="6" stroke="${botColor}" stroke-width="2.2" stroke-linecap="round"/>
+          <circle class="bot-antenna-tip" cx="13" cy="6" r="2" fill="#f59e0b"/>
+          <circle class="bot-antenna-tip" cx="35" cy="6" r="2" fill="#f59e0b"/>
+          <circle class="bot-wave" cx="13" cy="6" r="4.5" fill="none" stroke="#f59e0b" stroke-width="1.3"/>`;
+      } else if (antenna === 2) {
+        antennaHtml = `<line x1="24" y1="14" x2="24" y2="4" stroke="${botColor}" stroke-width="2.4" stroke-linecap="round"/>
+          <circle class="bot-antenna-tip" cx="24" cy="4" r="2.6" fill="#f59e0b"/>
+          <circle class="bot-wave" cx="24" cy="4" r="6" fill="none" stroke="#f59e0b" stroke-width="1.4"/>`;
+      }
+
+      // 4 kiểu dáng mặt: 0=Vuông bo, 1=Tròn, 2=Oval đứng, 3=Giáp góc
+      let faceHtml = '';
+      if (face === 1) {
+        faceHtml = `<circle cx="24" cy="26" r="13.5" fill="${botColor}"/>`;
+      } else if (face === 2) {
+        faceHtml = `<rect x="13" y="12.5" width="22" height="27" rx="11" fill="${botColor}"/>`;
+      } else if (face === 3) {
+        faceHtml = `<polygon points="15,13 33,13 38,21 35,38 13,38 10,21" fill="${botColor}" stroke="${botColor}" stroke-width="2" stroke-linejoin="round"/>`;
+      } else {
+        faceHtml = `<rect x="10.5" y="13.5" width="27" height="24.5" rx="8" fill="${botColor}"/>`;
+      }
+
+      // 4 kiểu mắt: 0=2 mắt tròn, 1=Thanh Visor ngang, 2=1 mắt Cyclops, 3=2 mắt vuông
+      let eyesHtml = '';
+      if (eyes === 1) {
+        eyesHtml = `<rect class="bot-eyes" x="15.5" y="23.5" width="17" height="3.5" rx="1.75" fill="#38bdf8"/>`;
+      } else if (eyes === 2) {
+        eyesHtml = `<circle class="bot-eyes" cx="24" cy="25.5" r="3.6" fill="#38bdf8"/>`;
+      } else if (eyes === 3) {
+        eyesHtml = `<rect class="bot-eyes" x="16" y="23" width="4.5" height="4.5" rx="1" fill="#38bdf8"/>
+                    <rect class="bot-eyes" x="27.5" y="23" width="4.5" height="4.5" rx="1" fill="#38bdf8"/>`;
+      } else {
+        eyesHtml = `<circle class="bot-eyes" cx="18.5" cy="25.5" r="2.6" fill="#38bdf8"/>
+                    <circle class="bot-eyes" cx="29.5" cy="25.5" r="2.6" fill="#38bdf8"/>`;
+      }
+
+      return `
+        <div class="${animClass} inline-flex items-center justify-center rounded-2xl shrink-0 shadow-sm"
+             style="width:${sizePx}px;height:${sizePx}px;background:${bgColor};${borderStyle}">
+          <svg viewBox="0 0 48 48" width="${Math.round(sizePx * 0.86)}" height="${Math.round(sizePx * 0.86)}" class="overflow-visible">
+            ${antennaHtml}
+            <rect x="7" y="22" width="3.5" height="7" rx="1.7" fill="${botColor}" opacity="0.8"/>
+            <rect x="37.5" y="22" width="3.5" height="7" rx="1.7" fill="${botColor}" opacity="0.8"/>
+            ${faceHtml}
+            <rect x="13.5" y="20" width="21" height="11" rx="5.5" fill="#0f172a"/>
+            ${eyesHtml}
+          </svg>
+        </div>
+      `;
+    }
+
+    // ==================== TRANG CHỦ 17 APPS & DROPDOWN "N TABS" ====================
+    const homeApps = [
+      { id: 'marketplace', name: 'Marketplace', icon: '🛍️', bg: 'from-violet-600 to-indigo-700', action: () => openAppTab('marketplace') },
+      { id: 'agent', name: 'Agent', icon: '🤖', bg: 'from-teal-600 to-cyan-700', action: () => openBotModal() },
+      { id: 'airdrop', name: 'Airdrop', icon: '🪂', bg: 'from-sky-500 to-blue-600' },
+      { id: 'arena', name: 'Arena', icon: '⚔️', bg: 'from-orange-500 to-red-600' },
+      { id: 'attyops', name: 'Atty ops', icon: '🖱️', bg: 'from-slate-500 to-slate-700' },
+      { id: 'meshchat', name: 'MeshChat', icon: '💬', bg: 'from-emerald-500 to-teal-600', action: () => openAppTab('meshchat') },
+      { id: 'drive', name: 'Drive', icon: '📁', bg: 'from-sky-400 to-blue-600' },
+      { id: 'longtieng', name: 'Lồng tiếng', icon: '🎙️', bg: 'from-slate-500 to-slate-600' },
+      { id: 'film', name: 'Film Studio', icon: '🎬', bg: 'from-amber-400 to-orange-500' },
+      { id: 'giaprong', name: 'Giáp Rồng', icon: '🐉', bg: 'from-amber-700 to-yellow-600' },
+      { id: 'issues', name: 'Issues', icon: '🪲', bg: 'from-teal-600 to-emerald-700' },
+      { id: 'loren3d', name: 'Lò Rèn 3D', icon: '⚒️', bg: 'from-orange-500 to-amber-700' },
+      { id: 'taomedia', name: 'Tạo media', icon: '🎨', bg: 'from-pink-500 to-rose-600' },
+      { id: 'mymcp', name: 'My MCP', icon: '🧩', bg: 'from-blue-500 to-indigo-600' },
+      { id: 'polaris', name: 'Polaris', icon: '✦', bg: 'from-indigo-900 to-purple-600', action: () => openAppTab('polaris') },
+      { id: 'desk', name: 'Desk', icon: '🖥️', bg: 'from-blue-700 to-indigo-900' },
+      { id: 'settings', name: 'Cài đặt', icon: '⚙️', bg: 'from-orange-600 to-red-700' }
+    ];
+
+    function renderHomeApps() {
+      document.getElementById('home-app-grid').innerHTML = homeApps.map(app => `
+        <button type="button" onclick="launchHomeApp('${app.id}')" class="group flex flex-col items-center gap-2 p-1.5 rounded-2xl hover:bg-slate-50 transition">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br ${app.bg} text-white flex items-center justify-center text-2xl shadow-md group-hover:scale-105 transition">${app.icon}</div>
+          <span class="text-xs font-medium text-slate-800 leading-tight">${app.name}</span>
+        </button>
+      `).join('');
+    }
+
+    function launchHomeApp(id) {
+      const app = homeApps.find(a => a.id === id);
+      if (app && app.action) app.action();
+      else if (app) showToast(`Ứng dụng ${app.name} (chưa có màn hình mẫu)`);
+    }
+
+    function toggleTabsDropdown(e) {
+      e.stopPropagation();
+      document.getElementById('tabs-dropdown-menu').classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', () => {
+      const menu = document.getElementById('tabs-dropdown-menu');
+      if (menu && !menu.classList.contains('hidden')) menu.classList.add('hidden');
+    });
+
+    function openAppTab(app) {
+      if (!openTabs.includes(app)) openTabs.push(app);
+      activateView(app);
+    }
+
+    function closeAppTab(e, app) {
+      e.stopPropagation();
+      const idx = openTabs.indexOf(app);
+      if (idx !== -1) openTabs.splice(idx, 1);
+      if (activeView === app) {
+        activateView(openTabs.length ? openTabs[openTabs.length - 1] : 'home');
+      } else {
+        renderHomeApps();
+    renderMarketplace();
+    renderTopTabs();
+      }
+    }
+
+    function activateView(view) {
+      activeView = view;
+      ['home', 'polaris', 'meshchat', 'marketplace'].forEach(v => {
+        const el = document.getElementById('view-' + v);
+        if (v === view) {
+          el.classList.remove('hidden');
+          el.classList.add('flex');
+        } else {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }
+      });
+      renderTopTabs();
+      safeIcons();
+    }
+
+    function renderTopTabs() {
+      const count = openTabs.length;
+      const ddWrap = document.getElementById('tabs-dropdown-wrap');
+      if (!count) ddWrap.classList.add('hidden');
+      else ddWrap.classList.remove('hidden');
+      document.getElementById('tabs-count-label').textContent = `${count} ${count === 1 ? 'tab' : 'tabs'}`;
+      const labels = { polaris: '✦ Polaris', meshchat: '💬 MeshChat', marketplace: '🛍️ Marketplace' };
+
+      const ddList = document.getElementById('tabs-dropdown-list');
+      if (!count) {
+        ddList.innerHTML = `<div class="px-3 py-2.5 text-xs text-slate-400">Chưa có tab nào đang mở.</div>`;
+      } else {
+        ddList.innerHTML = openTabs.map(app => `
+          <div onclick="activateView('${app}')" class="cursor-pointer px-3 py-2 flex items-center justify-between gap-2 text-xs hover:bg-slate-50 ${activeView === app ? 'bg-slate-50 font-bold text-slate-900' : 'text-slate-700'}">
+            <span>${labels[app]}</span>
+            <button type="button" onclick="closeAppTab(event, '${app}')" class="p-1 rounded hover:bg-slate-200 text-slate-400 hover:text-slate-700" title="Đóng tab">
+              <i data-lucide="x" class="w-3 h-3"></i>
+            </button>
+          </div>
+        `).join('');
+      }
+
+      const bar = document.getElementById('open-tabs-bar');
+      if (!count) {
+        bar.classList.add('hidden');
+        bar.classList.remove('flex');
+      } else {
+        bar.classList.remove('hidden');
+        bar.classList.add('flex');
+      }
+      bar.innerHTML = openTabs.map(app => {
+        const isActive = activeView === app;
+        return `
+          <div onclick="activateView('${app}')"
+            class="cursor-pointer pl-3 pr-1.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 shrink-0 border transition ${isActive ? 'bg-white border-slate-300 text-slate-900 shadow-sm' : 'bg-slate-100 border-transparent text-slate-600 hover:bg-slate-200'}">
+            <span>${labels[app]}</span>
+            <button type="button" onclick="closeAppTab(event, '${app}')" class="p-0.5 rounded hover:bg-slate-200 text-slate-400 hover:text-slate-700" title="Đóng tab">
+              <i data-lucide="x" class="w-3 h-3"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== POLARIS (H1 & H2) ====================
+    function nowTimeStr() {
+      const d = new Date();
+      return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0');
+    }
+
+    function renderPolarisSidebar() {
+      const list = document.getElementById('polaris-thread-list');
+      const btn = document.getElementById('polaris-toggle-btn');
+      const label = document.getElementById('polaris-toggle-label');
+      const icon = document.getElementById('polaris-toggle-icon');
+
+      if (polarisShowAll) {
+        label.textContent = 'Thu gọn';
+        icon.setAttribute('data-lucide', 'eye-off');
+        btn.className = 'px-2 py-0.5 rounded-full border border-purple-300 bg-purple-50 text-[10px] font-semibold text-purple-800 flex items-center gap-1 transition';
+      } else {
+        label.textContent = 'Xem tất cả';
+        icon.setAttribute('data-lucide', 'eye');
+        btn.className = 'px-2 py-0.5 rounded-full border border-slate-200 bg-white hover:bg-slate-100 text-[10px] font-semibold text-slate-700 flex items-center gap-1 transition';
+      }
+
+      if (!polarisThreads.length) {
+        list.innerHTML = `<div class="px-2 py-4 text-center text-[11px] text-slate-400">Chưa có cuộc hỏi nào.<br/>Hãy gửi tin nhắn để bắt đầu.</div>`;
+        safeIcons();
+        return;
+      }
+
+      list.innerHTML = polarisThreads.map(t => {
+        const active = t.id === activePolarisId;
+        return `
+          <div class="group flex items-center gap-1 rounded-xl transition ${active ? 'bg-purple-100 text-purple-950' : 'hover:bg-slate-200/60 text-slate-800'}">
+            <button type="button" onclick="selectPolarisThread('${t.id}')" class="flex-1 min-w-0 text-left px-2.5 py-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-semibold truncate">${escapeHtml(t.title)}</span>
+                <span class="text-[10px] text-slate-400 shrink-0">${t.time}</span>
+              </div>
+              
+            </button>
+            <button type="button" onclick="askDeleteThread(event, 'polaris', '${t.id}')"
+              class="opacity-70 group-hover:opacity-100 p-1.5 mr-1 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition shrink-0" title="Xóa cuộc hội thoại">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+      safeIcons();
+    }
+
+    function renderPolarisMessages() {
+      const box = document.getElementById('polaris-messages-inner');
+      const t = polarisThreads.find(x => x.id === activePolarisId);
+      document.getElementById('polaris-active-title').textContent = t ? t.title : 'Cuộc hỏi mới';
+
+      if (!t) {
+        box.innerHTML = `
+          <div class="py-16 text-center space-y-2">
+            <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center text-xl mx-auto">✦</div>
+            <h3 class="font-bold text-sm text-slate-800">Sẵn sàng luận giải</h3>
+            <p class="text-xs text-slate-500 max-w-sm mx-auto">Nhập câu hỏi bên dưới. Cuộc hỏi mới sẽ tự động xuất hiện ở thanh bên trái và bạn có thể đặt tên chủ đề.</p>
+          </div>
+        `;
+        return;
+      }
+
+      box.innerHTML = t.messages.map(m => m.role === 'user'
+        ? `<div class="flex justify-end"><div class="bg-purple-600 text-white text-sm px-4 py-2.5 rounded-2xl rounded-br-sm max-w-[85%] shadow-sm">${escapeHtml(m.text)}</div></div>`
+        : `<div class="bg-slate-50 border border-slate-200 text-slate-800 text-sm px-4 py-3 rounded-2xl rounded-bl-sm max-w-[90%]">${escapeHtml(m.text)}</div>`
+      ).join('');
+    }
+
+    function selectPolarisThread(id) {
+      activePolarisId = id;
+      renderPolarisSidebar();
+      renderPolarisMessages();
+      togglePolarisDrawer(false);
+    }
+
+    function startNewPolarisChat() {
+      activePolarisId = null;
+      renderPolarisSidebar();
+      renderPolarisMessages();
+      togglePolarisDrawer(false);
+    }
+
+    function togglePolarisSnippets() {
+      polarisShowAll = !polarisShowAll;
+      renderPolarisSidebar();
+    }
+
+    function toggleEnterMode() {
+      enterToSend = !enterToSend;
+      document.getElementById('enter-mode-btn').textContent = enterToSend ? 'Enter để gửi' : 'Enter xuống dòng';
+    }
+
+    function handlePolarisKey(e) {
+      if ((enterToSend && e.key === 'Enter' && !e.shiftKey) || (!enterToSend && e.key === 'Enter' && (e.ctrlKey || e.metaKey))) {
+        e.preventDefault();
+        sendPolarisMessage(e);
+      }
+    }
+
+    function sendPolarisMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('polaris-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      let t = polarisThreads.find(x => x.id === activePolarisId);
+      if (!t) {
+        t = {
+          id: 'p' + Date.now(),
+          title: text.slice(0, 28) + (text.length > 28 ? '...' : ''),
+          snippet: text,
+          time: nowTimeStr(),
+          messages: []
+        };
+        polarisThreads.unshift(t);
+        activePolarisId = t.id;
+      }
+      t.messages.push({ role: 'user', text });
+      t.messages.push({ role: 'bot', text: 'Đã ghi nhận câu hỏi của bạn. Bạn có thể bấm "Đặt tên chủ đề" ở trên để đặt tên ngắn gọn.' });
+      t.time = nowTimeStr();
+
+      input.value = '';
+      renderPolarisSidebar();
+      renderPolarisMessages();
+      const scroller = document.getElementById('polaris-messages');
+      scroller.scrollTop = scroller.scrollHeight;
+    }
+
+    // ==================== MESHCHAT (H3 & H6) ====================
+    function renderBots() {
+      const container = document.getElementById('bot-list-container');
+      const leftBtn = document.getElementById('bot-scroll-left');
+      const rightBtn = document.getElementById('bot-scroll-right');
+      document.getElementById('bot-count-badge').textContent = bots.length;
+      document.getElementById('toggle-bots-label').textContent = showAllBots ? 'Thu gọn' : 'Xem tất cả';
+
+      if (!bots.length) {
+        container.className = 'py-2 text-center';
+        leftBtn.classList.add('hidden');
+        rightBtn.classList.add('hidden');
+        container.innerHTML = `<div class="text-[11px] text-slate-400 py-2">Chưa có bot nào. Bấm <strong>Tạo Bot</strong> để thêm mới.</div>`;
+        return;
+      }
+
+      // Chỉ hiện nút cuộn ngang < > khi có nhiều hơn 4 bot
+      const needScroll = bots.length > 4;
+      container.className = `flex items-start gap-2.5 overflow-x-auto no-scrollbar scroll-smooth ${needScroll ? 'px-5' : 'px-1'} py-1`;
+      if (needScroll) {
+        leftBtn.classList.remove('hidden');
+        rightBtn.classList.remove('hidden');
+      } else {
+        leftBtn.classList.add('hidden');
+        rightBtn.classList.add('hidden');
+      }
+
+      container.innerHTML = bots.map(b => `
+        <button type="button" onclick="selectBot('${b.id}')"
+          class="group flex flex-col items-center gap-1 w-14 shrink-0 p-1 rounded-xl ${selectedBotId === b.id ? 'bg-emerald-50 ring-1 ring-emerald-300' : 'hover:bg-slate-100'} transition">
+          ${renderBotSvg(b, 42)}
+          <span class="text-[11px] text-slate-700 font-medium w-full text-center truncate">${b.name}</span>
+        </button>
+      `).join('');
+    }
+
+    function toggleShowAllBots() {
+      renderAllBotsGrid();
+      document.getElementById('all-bots-modal').classList.remove('hidden');
+      safeIcons();
+    }
+
+    function closeAllBotsModal() {
+      document.getElementById('all-bots-modal').classList.add('hidden');
+    }
+
+    function renderAllBotsGrid() {
+      const q = (document.getElementById('all-bots-search')?.value || '').trim().toLowerCase();
+      const grid = document.getElementById('all-bots-grid');
+      const list = bots.filter(b => !q || b.name.toLowerCase().includes(q));
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-slate-400">Chưa có bot nào. Bấm <strong>Tạo Bot</strong> để thêm mới.</div>`;
+        return;
+      }
+      grid.innerHTML = list.map(b => `
+        <button type="button" onclick="selectBot('${b.id}'); closeAllBotsModal();"
+          class="flex flex-col items-center gap-2 p-3 rounded-2xl border ${selectedBotId === b.id ? 'border-emerald-400 bg-emerald-50/70' : 'border-slate-200 bg-white hover:bg-slate-50'} transition">
+          ${renderBotSvg(b, 52)}
+          <span class="text-xs font-semibold text-slate-800 w-full text-center truncate">${escapeHtml(b.name)}</span>
+        </button>
+      `).join('');
+    }
+
+    function scrollBots(delta) {
+      document.getElementById('bot-list-container').scrollBy({ left: delta, behavior: 'smooth' });
+    }
+
+    document.getElementById('bot-list-container').addEventListener('wheel', function(e) {
+      if (!showAllBots && Math.abs(e.deltaY) > 0) {
+        e.preventDefault();
+        this.scrollLeft += e.deltaY;
+      }
+    }, { passive: false });
+
+    function selectBot(id) {
+      selectedBotId = id;
+      const bot = bots.find(b => b.id === id);
+      if (bot) {
+        const existingTopic = meshTopics.find(t => t.botName === bot.name);
+        if (existingTopic) {
+          activeMeshTopicId = existingTopic.id;
+        } else {
+          activeMeshTopicId = null;
+        }
+        renderTopics();
+        renderMeshMessages();
+        if (!existingTopic) document.getElementById('mesh-channel-title').textContent = bot.name;
+        showToast(`Mở hộp hội thoại: ${bot.name}`);
+      }
+      renderBots();
+      showMeshChatMobile();
+    }
+
+    function renderTopics() {
+      const list = document.getElementById('topic-list');
+      const btn = document.getElementById('toggle-snippets-btn');
+      const label = document.getElementById('toggle-snippets-label');
+      const icon = document.getElementById('toggle-snippets-icon');
+
+      if (showSnippets) {
+        label.textContent = 'Thu gọn';
+        btn.className = 'px-2.5 py-1 rounded-full border border-emerald-300 bg-emerald-50 text-[11px] font-semibold text-emerald-800 flex items-center gap-1 transition';
+        icon.setAttribute('data-lucide', 'eye-off');
+      } else {
+        label.textContent = 'Xem tất cả';
+        btn.className = 'px-2.5 py-1 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 flex items-center gap-1 transition';
+        icon.setAttribute('data-lucide', 'eye');
+      }
+
+      const filtered = currentTopicFilter === 'all' ? meshTopics : meshTopics.filter(t => t.type === currentTopicFilter);
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="py-6 text-center text-[11px] text-slate-400">Chưa có chủ đề nào.<br/>Chọn bot và nhắn tin bên phải để tạo mới.</div>`;
+        safeIcons();
+        return;
+      }
+
+      list.innerHTML = filtered.map(t => `
+        <div class="group flex items-center gap-1 rounded-xl ${activeMeshTopicId === t.id ? 'bg-emerald-50' : 'hover:bg-slate-100'} transition">
+          <button type="button" onclick="openTopic('${t.id}')" class="flex-1 min-w-0 flex items-center gap-2.5 px-2 py-2 text-left">
+            ${renderBotSvg({ face: t.botFace, eyes: t.botEyes, antenna: t.botAntenna, color: t.botColor, bg: t.botBg, anim: t.botAnim }, 32)}
+            <div class="flex-1 min-w-0">
+              ${showSnippets ? `<div class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(t.title || 'Hội thoại mới')}</div>` : ''}
+              <div class="flex items-center justify-between gap-2">
+                <span class="${showSnippets ? 'text-[11px] text-slate-500' : 'text-xs font-semibold text-slate-800'} truncate">${escapeHtml(t.botName)}</span>
+                <span class="text-[11px] text-slate-400 shrink-0">${t.time}</span>
+              </div>
+            </div>
+          </button>
+          <button type="button" onclick="askDeleteThread(event, 'meshchat', '${t.id}')"
+            class="opacity-70 group-hover:opacity-100 p-1.5 mr-1 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition shrink-0" title="Xóa chủ đề">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `).join('');
+
+      safeIcons();
+    }
+
+    function renderMeshMessages() {
+      const box = document.getElementById('mesh-messages');
+      const t = meshTopics.find(x => x.id === activeMeshTopicId);
+      if (!t) {
+        box.innerHTML = `<div class="py-16 text-center text-xs text-slate-400">Chưa có tin nhắn. Gửi tin nhắn bên dưới để tạo chủ đề mới với bot đang chọn.</div>`;
+        return;
+      }
+      document.getElementById('mesh-channel-title').textContent = t.title || t.botName;
+      box.innerHTML = t.messages.map(m => m.role === 'user'
+        ? `<div class="flex justify-end"><div class="bg-emerald-600 text-white text-sm px-4 py-2 rounded-2xl max-w-[80%]">${escapeHtml(m.text)}</div></div>`
+        : `<div class="bg-white border border-slate-200 text-slate-800 text-sm px-4 py-2.5 rounded-2xl max-w-[85%] shadow-sm">${escapeHtml(m.text)}</div>`
+      ).join('');
+    }
+
+    function sendMeshMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('mesh-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const bot = bots.find(b => b.id === selectedBotId) || bots[0] || { name: 'MeshChat', face: 0, eyes: 0, antenna: 0, color: '#10b981', bg: '#ecfdf5', anim: 'both' };
+      let t = meshTopics.find(x => x.id === activeMeshTopicId);
+      if (!t) {
+        t = {
+          id: 'm' + Date.now(),
+          type: 'agent',
+          botName: bot.name,
+          botFace: bot.face,
+          botEyes: bot.eyes,
+          botAntenna: bot.antenna,
+          botColor: bot.color,
+          botBg: bot.bg,
+          botAnim: bot.anim,
+          title: bot.name,
+          snippet: text,
+          time: nowTimeStr(),
+          messages: []
+        };
+        meshTopics.unshift(t);
+        activeMeshTopicId = t.id;
+      }
+      t.messages.push({ role: 'user', text });
+      t.messages.push({ role: 'bot', text: `[${bot.name}] Đã nhận: "${text}"` });
+      t.time = nowTimeStr();
+
+      input.value = '';
+      renderTopics();
+      renderMeshMessages();
+    }
+
+    function openTopic(id) {
+      activeMeshTopicId = id;
+      renderTopics();
+      renderMeshMessages();
+      showMeshChatMobile();
+    }
+
+    function toggleSnippets() {
+      showSnippets = !showSnippets;
+      renderTopics();
+    }
+
+    function filterTopics(type, el) {
+      currentTopicFilter = type;
+      document.querySelectorAll('.topic-filter').forEach(b => {
+        b.className = 'topic-filter px-2.5 py-1 rounded-full border border-slate-200 text-slate-600 hover:bg-slate-50';
+      });
+      el.className = 'topic-filter px-2.5 py-1 rounded-full bg-slate-900 text-white font-medium';
+      renderTopics();
+    }
+
+    // ==================== ĐẶT TÊN CHỦ ĐỀ (H1) ====================
+    function openRenameModal(target) {
+      renameTarget = target;
+      const input = document.getElementById('rename-input');
+      if (target === 'polaris') {
+        const t = polarisThreads.find(x => x.id === activePolarisId);
+        if (!t) { showToast('Hãy gửi ít nhất 1 tin nhắn trước khi đặt tên'); return; }
+        input.value = t.title;
+      } else {
+        const t = meshTopics.find(x => x.id === activeMeshTopicId);
+        if (!t) { showToast('Hãy gửi ít nhất 1 tin nhắn trước khi đặt tên'); return; }
+        input.value = t.title || t.botName;
+      }
+      document.getElementById('rename-modal').classList.remove('hidden');
+      input.focus();
+    }
+
+    function closeRenameModal() {
+      document.getElementById('rename-modal').classList.add('hidden');
+    }
+
+    function saveRename() {
+      const val = document.getElementById('rename-input').value.trim();
+      if (!val) return;
+      if (renameTarget === 'polaris') {
+        const t = polarisThreads.find(x => x.id === activePolarisId);
+        if (t) { t.title = val; renderPolarisSidebar(); renderPolarisMessages(); }
+      } else {
+        const t = meshTopics.find(x => x.id === activeMeshTopicId);
+        if (t) { t.title = val; renderTopics(); renderMeshMessages(); }
+      }
+      closeRenameModal();
+      showToast('Đã cập nhật tên chủ đề');
+    }
+
+    // ==================== MODAL TẠO BOT (4 HÀNG STYLE + MÀU NỀN + XÚC XẮC) ====================
+    function renderModalParts() {
+      document.getElementById('template-grid').innerHTML = botTemplates.map((tpl, idx) => `
+        <button type="button" onclick="applyTemplate(${idx})"
+          class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-slate-400 hover:bg-slate-50 transition text-left">
+          ${renderBotSvg({ ...tpl, anim: 'both' }, 36)}
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-slate-900">${tpl.name}</div>
+            <div class="text-[11px] text-slate-500 line-clamp-2">${tpl.desc}</div>
+          </div>
+        </button>
+      `).join('');
+
+      const facePartSvgs = [
+        `<rect x="10" y="11" width="28" height="26" rx="8" fill="${selectedBotColor}"/>`,
+        `<circle cx="24" cy="24" r="14" fill="${selectedBotColor}"/>`,
+        `<rect x="13" y="10" width="22" height="28" rx="11" fill="${selectedBotColor}"/>`,
+        `<polygon points="15,11 33,11 38,20 35,37 13,37 10,20" fill="${selectedBotColor}" stroke="${selectedBotColor}" stroke-width="2" stroke-linejoin="round"/>`
+      ];
+      const eyesPartSvgs = [
+        `<rect x="8" y="15" width="32" height="18" rx="9" fill="#0f172a"/><circle cx="17" cy="24" r="3.5" fill="#38bdf8"/><circle cx="31" cy="24" r="3.5" fill="#38bdf8"/>`,
+        `<rect x="8" y="15" width="32" height="18" rx="9" fill="#0f172a"/><rect x="13" y="21.5" width="22" height="5" rx="2.5" fill="#38bdf8"/>`,
+        `<rect x="8" y="15" width="32" height="18" rx="9" fill="#0f172a"/><circle cx="24" cy="24" r="5" fill="#38bdf8"/>`,
+        `<rect x="8" y="15" width="32" height="18" rx="9" fill="#0f172a"/><rect x="14" y="20.5" width="6" height="6" rx="1.5" fill="#38bdf8"/><rect x="28" y="20.5" width="6" height="6" rx="1.5" fill="#38bdf8"/>`
+      ];
+      const antennaPartSvgs = [
+        `<line x1="24" y1="36" x2="24" y2="18" stroke="${selectedBotColor}" stroke-width="3" stroke-linecap="round"/><path d="M15 16 Q24 22 33 16" fill="none" stroke="${selectedBotColor}" stroke-width="2.8" stroke-linecap="round"/><circle cx="24" cy="14" r="3.5" fill="#f59e0b"/>`,
+        `<line x1="20" y1="36" x2="12" y2="14" stroke="${selectedBotColor}" stroke-width="3" stroke-linecap="round"/><line x1="28" y1="36" x2="36" y2="14" stroke="${selectedBotColor}" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="14" r="3.2" fill="#f59e0b"/><circle cx="36" cy="14" r="3.2" fill="#f59e0b"/>`,
+        `<line x1="24" y1="36" x2="24" y2="12" stroke="${selectedBotColor}" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="11" r="4" fill="#f59e0b"/>`,
+        `<text x="24" y="28" text-anchor="middle" font-size="11" font-weight="600" fill="#64748b">Không</text>`
+      ];
+
+      document.getElementById('face-picker-row').innerHTML = facePartSvgs.map((svg, i) => `
+        <button type="button" onclick="pickFace(${i})"
+          class="h-10 rounded-xl border flex items-center justify-center transition ${selectedFace === i ? 'border-orange-500 bg-orange-50 ring-2 ring-orange-200' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+          <svg viewBox="0 0 48 48" class="w-7 h-7">${svg}</svg>
+        </button>
+      `).join('');
+
+      document.getElementById('eyes-picker-row').innerHTML = eyesPartSvgs.map((svg, i) => `
+        <button type="button" onclick="pickEyes(${i})"
+          class="h-10 rounded-xl border flex items-center justify-center transition ${selectedEyes === i ? 'border-orange-500 bg-orange-50 ring-2 ring-orange-200' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+          <svg viewBox="0 0 48 48" class="w-7 h-7">${svg}</svg>
+        </button>
+      `).join('');
+
+      document.getElementById('antenna-picker-row').innerHTML = antennaPartSvgs.map((svg, i) => `
+        <button type="button" onclick="pickAntenna(${i})"
+          class="h-10 rounded-xl border flex items-center justify-center transition ${selectedAntenna === i ? 'border-orange-500 bg-orange-50 ring-2 ring-orange-200' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+          <svg viewBox="0 0 48 48" class="w-7 h-7">${svg}</svg>
+        </button>
+      `).join('');
+
+      document.getElementById('color-picker-row').innerHTML = colors.map(c => `
+        <button type="button" onclick="pickBotColor('${c}')"
+          class="w-5 h-5 rounded-full border border-slate-300 transition ${selectedBotColor === c ? 'ring-2 ring-offset-1 ring-slate-900 scale-110' : ''}"
+          style="background:${c}"></button>
+      `).join('');
+
+      document.getElementById('bg-picker-row').innerHTML = bgColors.map(c => `
+        <button type="button" onclick="pickBgColor('${c}')"
+          class="w-5 h-5 rounded-md border border-slate-300 transition ${selectedBgColor === c ? 'ring-2 ring-offset-1 ring-orange-600 scale-110' : ''}"
+          style="background:${c}"></button>
+      `).join('');
+
+      document.getElementById('plugin-grid').innerHTML = plugins.map(p => `
+        <label class="flex items-start gap-2 p-2 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+          <input type="checkbox" data-plugin="${p.id}" ${p.checked ? 'checked' : ''} class="mt-0.5 rounded text-orange-600 focus:ring-orange-500" />
+          <div class="min-w-0">
+            <div class="font-semibold text-slate-800">${p.id}</div>
+            <div class="text-[11px] text-slate-500 truncate">${p.desc}</div>
+          </div>
+        </label>
+      `).join('');
+
+      document.getElementById('bot-preview-avatar').innerHTML = renderBotSvg({
+        face: selectedFace, eyes: selectedEyes, antenna: selectedAntenna,
+        color: selectedBotColor, bg: selectedBgColor, anim: selectedBotAnim
+      }, 60);
+    }
+
+    function pickFace(i) { selectedFace = i; renderModalParts(); }
+    function pickEyes(i) { selectedEyes = i; renderModalParts(); }
+    function pickAntenna(i) { selectedAntenna = i; renderModalParts(); }
+    function pickBotColor(c) { selectedBotColor = c; renderModalParts(); }
+    function pickBgColor(c) { selectedBgColor = c; renderModalParts(); }
+    function changeBotAnim(val) { selectedBotAnim = val; renderModalParts(); }
+
+    function randomizeBotStyle() {
+      selectedFace = Math.floor(Math.random() * 4);
+      selectedEyes = Math.floor(Math.random() * 4);
+      selectedAntenna = Math.floor(Math.random() * 4);
+      selectedBotColor = colors[Math.floor(Math.random() * colors.length)];
+      // Đảm bảo màu nền khác màu bot để luôn dễ nhìn
+      const safeBgs = bgColors.filter(bg => bg !== selectedBotColor);
+      selectedBgColor = safeBgs[Math.floor(Math.random() * safeBgs.length)];
+      renderModalParts();
+    }
+
+    function applyTemplate(idx) {
+      const tpl = botTemplates[idx];
+      document.getElementById('bot-name-input').value = tpl.name;
+      document.getElementById('bot-prompt-input').value = tpl.prompt;
+      selectedFace = tpl.face;
+      selectedEyes = tpl.eyes;
+      selectedAntenna = tpl.antenna;
+      selectedBotColor = tpl.color;
+      selectedBgColor = tpl.bg;
+      renderModalParts();
+      document.querySelectorAll('#plugin-grid input[type="checkbox"]').forEach(cb => {
+        cb.checked = tpl.plugins.includes(cb.dataset.plugin);
+      });
+      showToast(`Đã áp dụng mẫu: ${tpl.name}`);
+    }
+
+    function openBotModal() {
+      document.getElementById('bot-modal').classList.remove('hidden');
+      renderModalParts();
+      safeIcons();
+    }
+
+    function closeBotModal() {
+      document.getElementById('bot-modal').classList.add('hidden');
+    }
+
+    function createNewBot() {
+      const name = document.getElementById('bot-name-input').value.trim() || 'Bot mới';
+      const newBot = {
+        id: 'b' + Date.now(), name,
+        face: selectedFace, eyes: selectedEyes, antenna: selectedAntenna,
+        color: selectedBotColor, bg: selectedBgColor, anim: selectedBotAnim
+      };
+      bots.push(newBot);
+      selectedBotId = newBot.id;
+      closeBotModal();
+      openAppTab('meshchat');
+      renderBots();
+      showToast(`Đã tạo bot "${name}"!`);
+    }
+
+    // ==================== XÓA & THÙNG RÁC 30 NGÀY (H2 & H3) ====================
+    const trashItems = [];
+    let pendingDelete = null; // { app: 'polaris'|'meshchat', id }
+
+    function updateTrashBadges() {
+      document.querySelectorAll('.trash-count-badge').forEach(el => {
+        el.textContent = trashItems.length;
+        if (trashItems.length > 0) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+      });
+    }
+
+    function askDeleteThread(e, app, id) {
+      e.stopPropagation();
+      const item = app === 'polaris'
+        ? polarisThreads.find(x => x.id === id)
+        : meshTopics.find(x => x.id === id);
+      if (!item) return;
+      pendingDelete = { app, id };
+      document.getElementById('delete-target-name').textContent = item.title || item.botName || 'Cuộc hội thoại';
+      document.getElementById('delete-confirm-modal').classList.remove('hidden');
+      safeIcons();
+    }
+
+    function closeDeleteConfirm() {
+      pendingDelete = null;
+      document.getElementById('delete-confirm-modal').classList.add('hidden');
+    }
+
+    function removeFromActiveList(app, id) {
+      if (app === 'polaris') {
+        const idx = polarisThreads.findIndex(x => x.id === id);
+        if (idx === -1) return null;
+        const [removed] = polarisThreads.splice(idx, 1);
+        if (activePolarisId === id) activePolarisId = polarisThreads[0]?.id || null;
+        renderPolarisSidebar();
+        renderPolarisMessages();
+        return removed;
+      } else {
+        const idx = meshTopics.findIndex(x => x.id === id);
+        if (idx === -1) return null;
+        const [removed] = meshTopics.splice(idx, 1);
+        if (activeMeshTopicId === id) activeMeshTopicId = meshTopics[0]?.id || null;
+        renderTopics();
+        renderMeshMessages();
+        return removed;
+      }
+    }
+
+    function confirmMoveToTrash() {
+      if (!pendingDelete) return;
+      const { app, id } = pendingDelete;
+      const item = removeFromActiveList(app, id);
+      if (item) {
+        trashItems.unshift({
+          trashId: 'tr' + Date.now(),
+          app,
+          data: item,
+          daysLeft: 30,
+          deletedAt: nowTimeStr()
+        });
+        updateTrashBadges();
+        showToast('Đã chuyển vào Thùng rác (tự xóa sau 30 ngày)');
+      }
+      closeDeleteConfirm();
+    }
+
+    function confirmDeleteForever() {
+      if (!pendingDelete) return;
+      const { app, id } = pendingDelete;
+      removeFromActiveList(app, id);
+      showToast('Đã xóa vĩnh viễn cuộc hội thoại');
+      closeDeleteConfirm();
+    }
+
+    function openTrashModal() {
+      renderTrashList();
+      document.getElementById('trash-modal').classList.remove('hidden');
+      safeIcons();
+    }
+
+    function closeTrashModal() {
+      document.getElementById('trash-modal').classList.add('hidden');
+    }
+
+    function renderTrashList() {
+      const box = document.getElementById('trash-list');
+      if (!trashItems.length) {
+        box.innerHTML = `<div class="py-12 text-center text-xs text-slate-400">Thùng rác đang trống.</div>`;
+        return;
+      }
+      box.innerHTML = trashItems.map(tr => {
+        const title = tr.data.title || tr.data.botName || 'Cuộc hội thoại';
+        const appBadge = tr.app === 'polaris'
+          ? '<span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 text-[10px] font-semibold">Polaris</span>'
+          : '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-semibold">MeshChat</span>';
+        return `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 mb-0.5">${appBadge}<span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(title)}</span></div>
+              <div class="text-[11px] text-slate-500">Đã xóa lúc ${tr.deletedAt} · <span class="text-amber-600 font-medium">Tự xóa sau ${tr.daysLeft} ngày</span></div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="restoreTrashItem('${tr.trashId}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold text-slate-700">Khôi phục</button>
+              <button type="button" onclick="deleteTrashItemForever('${tr.trashId}')" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-semibold">Xóa luôn</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function restoreTrashItem(trashId) {
+      const idx = trashItems.findIndex(x => x.trashId === trashId);
+      if (idx === -1) return;
+      const [tr] = trashItems.splice(idx, 1);
+      if (tr.app === 'polaris') {
+        polarisThreads.unshift(tr.data);
+        renderPolarisSidebar();
+      } else {
+        meshTopics.unshift(tr.data);
+        renderTopics();
+      }
+      updateTrashBadges();
+      renderTrashList();
+      showToast('Đã khôi phục cuộc hội thoại');
+    }
+
+    function deleteTrashItemForever(trashId) {
+      const idx = trashItems.findIndex(x => x.trashId === trashId);
+      if (idx === -1) return;
+      trashItems.splice(idx, 1);
+      updateTrashBadges();
+      renderTrashList();
+      showToast('Đã xóa vĩnh viễn');
+    }
+
+    function emptyTrashAll() {
+      if (!trashItems.length) return;
+      trashItems.length = 0;
+      updateTrashBadges();
+      renderTrashList();
+      showToast('Đã dọn sạch thùng rác');
+    }
+
+    function safeIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    function togglePolarisDrawer(open) {
+      const sb = document.getElementById('polaris-sidebar');
+      const bd = document.getElementById('polaris-backdrop');
+      if (!sb || !bd) return;
+      if (open) {
+        sb.classList.remove('hidden');
+        sb.classList.add('flex');
+        bd.classList.remove('hidden');
+      } else {
+        sb.classList.add('hidden');
+        sb.classList.remove('flex');
+        bd.classList.add('hidden');
+      }
+    }
+
+    function showMeshChatMobile() {
+      if (window.innerWidth < 768) {
+        document.getElementById('mesh-sidebar').classList.add('hidden');
+        document.getElementById('mesh-chat-pane').classList.remove('hidden');
+        document.getElementById('mesh-chat-pane').classList.add('flex');
+      }
+    }
+
+    function showMeshSidebarMobile() {
+      document.getElementById('mesh-chat-pane').classList.add('hidden');
+      document.getElementById('mesh-chat-pane').classList.remove('flex');
+      document.getElementById('mesh-sidebar').classList.remove('hidden');
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('opacity-0'), 2200);
+    }
+
+    // ==================== MARKETPLACE (LAYOUT 2-3 CỘT) ====================
+    let mpCategory = 'all';
+    const mpSections = [
+      {
+        id: 'bots',
+        title: 'Bot mẫu',
+        subtitle: 'Thêm nhanh vào danh sách Agent của bạn',
+        items: [
+          { name: 'Thợ làm bot', desc: 'Kể cho nó bạn cần bot gì; nó hỏi lại cho rõ rồi tạo bot cho bạn.', icon: '🤖', color: '#eab308', btn: 'Thêm' },
+          { name: 'Thầy Huyền', desc: 'Tử vi, bát tự, kinh dịch: lá số và luận giải (engine Polaris).', icon: '✦', color: '#7c3aed', btn: 'Thêm' },
+          { name: 'Nhà nghiên cứu', desc: 'Tìm và đọc nguồn, viết tóm tắt có dẫn nguồn.', icon: '🔬', color: '#0d9488', btn: 'Thêm' },
+          { name: 'Marketer Facebook', desc: 'Viết bài đăng, tiêu đề, kịch bản video ngắn cho fanpage.', icon: '📣', color: '#ec4899', btn: 'Thêm' },
+          { name: 'Họa sĩ', desc: 'Vẽ ảnh minh họa, ảnh sản phẩm, ý tưởng hình cho bài đăng.', icon: '🎨', color: '#6366f1', btn: 'Thêm' },
+          { name: 'Bạn học tiếng Anh', desc: 'Trò chuyện bằng tiếng Anh, sửa lỗi nhẹ nhàng, nhớ lỗi hay gặp.', icon: '🗣️', color: '#16a34a', btn: 'Thêm' },
+          { name: 'Biên tập viên', desc: 'Sửa chính tả, câu cú, làm văn bản gọn và rõ.', icon: '✍️', color: '#475569', btn: 'Thêm' },
+          { name: 'Lên lịch du lịch', desc: 'Lịch trình theo ngày, ngân sách, chỗ ăn chơi, kèm nguồn.', icon: '✈️', color: '#ea580c', btn: 'Thêm' },
+          { name: 'Trợ lý máy tính', desc: 'Tìm, đọc, sắp xếp tệp, chạy lệnh trên máy (bạn duyệt từng bước).', icon: '🖥️', color: '#0f766e', btn: 'Thêm' }
+        ]
+      },
+      {
+        id: 'chat',
+        title: 'Ứng dụng Trong Chat',
+        subtitle: 'Tích hợp trực tiếp trong hội thoại',
+        items: [
+          { name: 'MeshChat', desc: 'Nhắn tin với mọi người, chat riêng được mã hóa đầu-cuối.', icon: '💬', color: '#10b981', btn: 'Mở', openApp: 'meshchat' },
+          { name: 'Agent', desc: 'Các bot của bạn: tìm đọc web, vẽ ảnh, ghi nhớ và Desk.', icon: '🤖', color: '#0d9488', btn: 'Mở', tag: 'Trong Chat' },
+          { name: 'Polaris', desc: 'Tử vi, bát tự, kinh dịch, phong thủy cùng Thầy Huyền.', icon: '✦', color: '#6d28d9', btn: 'Mở', tag: 'Trong Chat', openApp: 'polaris' },
+          { name: 'Airdrop', desc: 'Campaign airdrop và bounty trả tiền thật được chấm điểm sẵn.', icon: '🪂', color: '#0284c7', btn: 'Mở', tag: 'Trong Chat' },
+          { name: 'Kênh', desc: 'Vận hành các kênh mạng xã hội: show và bài, gói duyệt hằng tuần.', icon: '📢', color: '#ef4444', btn: 'Nhận', tag: 'Trong Chat' }
+        ]
+      },
+      {
+        id: 'apps',
+        title: 'Ứng dụng, Trò chơi & Sáng tạo',
+        subtitle: 'App có màn hình riêng',
+        items: [
+          { name: 'Giáp Rồng', desc: 'Giang Hồ Phố Thị: shipper, dân văn phòng ra phố dẹp vấn nạn.', icon: '🐉', color: '#b45309', btn: 'Mở', badge: 'Nổi bật' },
+          { name: 'Lồng tiếng', desc: 'Dán link YouTube / TikTok để lồng tiếng Việt tự động.', icon: '🎙️', color: '#64748b', btn: 'Mở' },
+          { name: 'Arena', desc: 'Bắn pháo 2D thời gian thực với bạn bè trên Cloudflare.', icon: '⚔️', color: '#dc2626', btn: 'Mở' },
+          { name: 'Lò Rèn 3D', desc: 'Bản thử game 3D: tả món đồ bằng lời, AI rèn ra bộ giáp.', icon: '⚒️', color: '#c2410c', btn: 'Mở' },
+          { name: 'Film Studio', desc: 'Xưởng phim của chủ hub: thế giới, nhân vật, truyện và clip ngắn.', icon: '🎬', color: '#f59e0b', btn: 'Mở' }
+        ]
+      },
+      {
+        id: 'productivity',
+        title: 'Năng suất & Tiện ích',
+        subtitle: 'Quản lý công việc, tệp và hệ thống',
+        items: [
+          { name: 'Hustle', desc: 'Jobs, gigs, bounties & referral rewards phù hợp với bạn.', icon: '💼', color: '#0ea5e9', btn: 'Nhận' },
+          { name: 'Tạo media', desc: 'Tạo ảnh và video ngắn có tiếng từ vài chữ trên máy chủ.', icon: '🎨', color: '#e11d48', btn: 'Mở' },
+          { name: 'Issues', desc: 'Hub GitHub issue đa năng: Excel, PDF, trang web, code.', icon: '🪲', color: '#059669', btn: 'Mở' },
+          { name: 'Drive', desc: 'Mọi file của bạn ở một chỗ: Kho Telegram không giới hạn, R2.', icon: '📁', color: '#2563eb', btn: 'Mở' },
+          { name: 'Desk', desc: 'Các máy tính của bạn ở một chỗ, truy cập từ mọi trình duyệt.', icon: '🖥️', color: '#1d4ed8', btn: 'Mở' },
+          { name: 'Atty ops', desc: 'Mọi agent đang làm việc trên máy: Cursor Agent, Claude Code...', icon: '🖱️', color: '#475569', btn: 'Mở' },
+          { name: 'My MCP', desc: 'Dịch vụ MCP của bạn, kit tùy chỉnh đang dùng và chợ.', icon: '🧩', color: '#3b82f6', btn: 'Mở' }
+        ]
+      }
+    ];
+
+    function setMpCategory(cat, el) {
+      mpCategory = cat;
+      document.querySelectorAll('.mp-cat-btn').forEach(b => {
+        b.className = 'mp-cat-btn px-3 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 font-medium shrink-0';
+      });
+      el.className = 'mp-cat-btn px-3 py-1 rounded-full bg-slate-900 text-white font-semibold shrink-0';
+      renderMarketplace();
+    }
+
+    function handleMpAction(name, btnType, openApp) {
+      if (openApp) { openAppTab(openApp); return; }
+      if (btnType === 'Thêm') {
+        bots.push({ id: 'b' + Date.now(), name, face: 0, eyes: 0, antenna: 0, color: '#ea580c', bg: '#fff7ed', anim: 'both' });
+        renderBots();
+        showToast(`Đã thêm "${name}" vào danh sách Agent!`);
+      } else {
+        showToast(`Đã ${btnType.toLowerCase()} ${name}`);
+      }
+    }
+
+    function renderMarketplace() {
+      const q = (document.getElementById('mp-search')?.value || '').trim().toLowerCase();
+      const box = document.getElementById('mp-content');
+      const sections = mpSections.filter(s => mpCategory === 'all' || s.id === mpCategory);
+
+      const htmlParts = sections.map(sec => {
+        const items = sec.items.filter(it => !q || it.name.toLowerCase().includes(q) || it.desc.toLowerCase().includes(q));
+        if (!items.length) return '';
+        return `
+          <div>
+            <div class="flex items-baseline justify-between mb-3">
+              <div>
+                <h3 class="font-bold text-sm text-slate-900">${sec.title}</h3>
+                <p class="text-[11px] text-slate-500">${sec.subtitle}</p>
+              </div>
+              <span class="text-[11px] text-slate-400 font-medium">${items.length} mục</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${items.map(it => `
+                <div class="bg-white rounded-2xl border ${it.badge ? 'border-amber-300 bg-gradient-to-br from-amber-50/50 to-white' : 'border-slate-200'} p-3.5 flex items-start gap-3 hover:shadow-md transition">
+                  <div class="w-11 h-11 rounded-xl flex items-center justify-center text-xl text-white shrink-0 shadow-sm" style="background:${it.color}">${it.icon}</div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-bold text-xs text-slate-900 truncate">${it.name}</span>
+                      ${it.badge ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">${it.badge}</span>` : ''}
+                      ${it.tag ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">${it.tag}</span>` : ''}
+                    </div>
+                    <p class="text-[11px] text-slate-500 line-clamp-2 mt-0.5 leading-relaxed">${it.desc}</p>
+                  </div>
+                  <button type="button" onclick="handleMpAction('${it.name}', '${it.btn}', '${it.openApp || ''}')"
+                    class="px-3 py-1 rounded-full text-xs font-semibold shrink-0 transition ${it.btn === 'Mở' ? 'bg-slate-100 hover:bg-slate-200 text-slate-700' : 'bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200'}">
+                    ${it.btn}
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).filter(Boolean).join('');
+
+      box.innerHTML = htmlParts || `<div class="py-16 text-center text-xs text-slate-400">Không tìm thấy ứng dụng hoặc bot phù hợp.</div>`;
+    }
+
+    // Khởi tạo sạch
+    renderHomeApps();
+    renderTopTabs();
+    renderPolarisSidebar();
+    renderPolarisMessages();
+    renderBots();
+    renderTopics();
+    renderMeshMessages();
+    safeIcons();
+  </script>
+</body>
+</html>
