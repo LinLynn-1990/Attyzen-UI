@@ -2,7 +2,12 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Attyzen" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#ffffff" />
   <title>Attyzen UI Prototype — Home, Polaris &amp; MeshChat</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -62,12 +67,32 @@
     .anim-bob {
       animation: botHoverBob 2.6s ease-in-out infinite;
     }
+
+    /* Tối ưu mobile browser & lối tắt màn hình chính (PWA standalone) */
+    html, body {
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    button, a, input, textarea, select {
+      touch-action: manipulation;
+    }
+    .app-shell {
+      height: 100vh;
+      height: 100dvh;
+      height: var(--app-height, 100dvh);
+    }
+    .safe-top {
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    .safe-bottom {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    }
   </style>
 </head>
-<body class="h-screen h-[100dvh] flex flex-col overflow-hidden bg-slate-100">
+<body class="app-shell flex flex-col overflow-hidden bg-slate-100">
 
   <!-- TOP HEADER BAR: Attyzen + Nút "N tabs ▾" xổ xuống + Trạng thái thiết bị & Avatar -->
-  <header class="h-13 bg-white border-b border-slate-200 px-3 sm:px-5 py-2 flex items-center justify-between gap-2 shrink-0 z-30">
+  <header class="safe-top bg-white border-b border-slate-200 px-3 sm:px-5 py-2 flex items-center justify-between gap-2 shrink-0 z-30">
     <div class="flex items-center gap-2.5 min-w-0">
       <!-- Logo Attyzen bấm về Trang chủ -->
       <button id="tab-home" type="button" onclick="activateView('home')"
@@ -118,8 +143,8 @@
   <main class="flex-1 min-h-0 flex overflow-hidden">
 
     <!-- ==================== VIEW 0: TRANG CHỦ ATTYZEN ĐẦY ĐỦ 17 APPS ==================== -->
-    <section id="view-home" class="flex-1 min-h-0 overflow-y-auto thin-scroll bg-slate-100 flex flex-col items-center justify-center p-4 sm:p-8">
-      <div class="w-full max-w-3xl bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6 sm:p-8">
+    <section id="view-home" class="flex-1 min-h-0 overflow-y-auto thin-scroll bg-slate-100 flex flex-col items-center justify-start md:justify-center p-3 sm:p-8 safe-bottom">
+      <div class="w-full max-w-3xl bg-white rounded-3xl shadow-sm border border-slate-200/80 p-4 sm:p-8 my-auto">
         <div id="home-app-grid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 gap-x-3 gap-y-5 text-center">
           <!-- Render đầy đủ 17 ứng dụng bằng JS -->
         </div>
@@ -223,8 +248,8 @@
           </div>
         </div>
 
-        <!-- Khung nhập chat ghim đáy 100% -->
-        <div class="shrink-0 border-t border-slate-200 bg-white px-4 sm:px-6 py-3">
+        <!-- Khung nhập chat ghim đáy 100% + safe-bottom cho iPhone -->
+        <div class="shrink-0 border-t border-slate-200 bg-white px-3 sm:px-6 pt-2.5 safe-bottom">
           <div class="max-w-3xl mx-auto">
             <div class="flex items-center justify-between mb-1.5 text-xs">
               <div class="flex items-center gap-2">
@@ -364,7 +389,7 @@
           <!-- Trống ban đầu; chat sẽ tạo chủ đề mới -->
         </div>
 
-        <div class="shrink-0 border-t border-slate-200 bg-white px-4 py-3">
+        <div class="shrink-0 border-t border-slate-200 bg-white px-3 sm:px-4 pt-2.5 safe-bottom">
           <form onsubmit="sendMeshMessage(event)" class="flex items-center gap-2 bg-slate-50 border border-slate-300 focus-within:border-emerald-500 rounded-2xl px-3 py-2">
             <input id="mesh-input" type="text" placeholder="Nhắn tin với bot đang chọn để tạo chủ đề mới..."
               class="flex-1 bg-transparent text-base sm:text-sm outline-none text-slate-900 placeholder-slate-400" />
@@ -393,7 +418,7 @@
             <div class="relative">
               <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
               <input id="mp-search" type="text" oninput="renderMarketplace()" placeholder="Tìm bot, ứng dụng..."
-                class="pl-8 pr-3 py-1.5 text-xs bg-slate-100 focus:bg-white border border-slate-200 focus:border-slate-400 rounded-xl outline-none w-44 sm:w-56 transition" />
+                class="pl-8 pr-3 py-1.5 text-base sm:text-xs bg-slate-100 focus:bg-white border border-slate-200 focus:border-slate-400 rounded-xl outline-none w-full sm:w-56 transition" />
             </div>
             <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
               <input id="mp-autoupdate" type="checkbox" checked onchange="showToast(this.checked ? 'Đã bật tự cập nhật' : 'Đã tắt tự cập nhật')" class="rounded text-orange-600 focus:ring-orange-500" />
@@ -1670,6 +1695,17 @@
       }).filter(Boolean).join('');
 
       box.innerHTML = htmlParts || `<div class="py-16 text-center text-xs text-slate-400">Không tìm thấy ứng dụng hoặc bot phù hợp.</div>`;
+    }
+
+    // ==================== ĐỒNG BỘ CHIỀU CAO MOBILE BROWSER & PWA ====================
+    function syncAppHeight() {
+      const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      document.documentElement.style.setProperty('--app-height', h + 'px');
+    }
+    syncAppHeight();
+    window.addEventListener('resize', syncAppHeight);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncAppHeight);
     }
 
     // Khởi tạo sạch
